@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Josephian Journal | Inspiring Minds, Celebrating Excellence</title>
+  <meta name="description" content="The Josephian Journal is the official digital blog of St. Joseph's HS Varapuzha, featuring school news, achievements, events, student creativity, educational resources, and community stories.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&family=Roboto:wght@300;400;500&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Loading Spinner -->
+  <div id="loader">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Scroll to Top -->
+  <button class="scroll-top" id="scrollTop" aria-label="Scroll to top">↑</button>
+
+  <!-- Theme Toggle -->
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">🌙</button>
+
+  <!-- Search Overlay -->
+  <div class="search-overlay" id="searchOverlay">
+    <div class="search-box">
+      <button class="search-close" id="searchClose">✕</button>
+      <input type="text" id="searchInput" placeholder="Search articles, events, achievements..." autofocus>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ===== HEADER ===== -->
+  <header class="header" id="header">
+    <nav class="navbar container">
+      <div class="nav-brand">
+        <img src="images/logo.png" alt="School Logo" style="height: 150px; width: 225px; object-fit: contain;">
+      </div>
+      <ul class="nav-menu" id="navMenu">
+        <li><a href="#home" class="nav-link active">Home</a></li>
+        <li><a href="#about" class="nav-link">About</a></li>
+        <li><a href="#news" class="nav-link">News</a></li>
+        <li><a href="#events" class="nav-link">Events</a></li>
+        <li><a href="#gallery" class="nav-link">Gallery</a></li>
+        <li><a href="#contact" class="nav-link">Contact</a></li>
+        <li><button class="btn btn-primary btn-sm" id="searchBtn">🔍 Search</button></li>
+      </ul>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation menu">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- ===== HERO ===== -->
+  <section class="hero" id="home">
+    <div class="hero-slider" id="heroSlider">
+      <div class="hero-slide active" style="background-image: url('images/school1.jpeg')"></div>
+      <div class="hero-slide" style="background-image: url('images/school2.jpeg')"></div>
+      <div class="hero-slide" style="background-image: url('images/school3.jpeg')"></div>
+    </div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <div class="hero-content-inner">
+        <span class="hero-tagline">St. Joseph's HS Varapuzha</span>
+        <h1 class="hero-title">The Josephian<br><span class="hero-title-gold">Journal</span></h1>
+        <p class="hero-subtitle">Inspiring Minds, Celebrating Excellence</p>
+        <div class="hero-buttons">
+          <a href="#news" class="btn btn-primary">Explore Articles</a>
+          <a href="#news" class="btn btn-outline">Latest News</a>
+        </div>
+      </div>
+    </div>
+    <div class="hero-slider-controls" id="heroControls">
+      <button class="hero-dot active" data-slide="0"></button>
+      <button class="hero-dot" data-slide="1"></button>
+      <button class="hero-dot" data-slide="2"></button>
+    </div>
+  </section>
+
+  <!-- ===== QUICK ACCESS ===== -->
+  <section class="quick-access section">
+    <div class="container">
+      <h2 class="section-title">Quick Access</h2>
+      <p class="section-subtitle">Explore what our school has to offer</p>
+      <div class="cards-grid">
+        <div class="quick-card animate-on-scroll">
+          <div class="quick-card-icon">📰</div>
+          <h3>School News</h3>
+          <p>Stay updated with the latest happenings and announcements from our school community.</p>
+        </div>
+        <div class="quick-card animate-on-scroll">
+          <div class="quick-card-icon">🎉</div>
+          <h3>Events</h3>
+          <p>Check out upcoming and past events that bring our school community together.</p>
+        </div>
+        <div class="quick-card animate-on-scroll">
+          <div class="quick-card-icon">🖼️</div>
+          <h3>Gallery</h3>
+          <p>Browse through photo collections capturing memorable moments across school activities.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== GALLERY ===== -->
+  <section class="gallery-preview section" id="gallery">
+    <div class="container">
+      <h2 style="text-align: center; color: #1e88e5; font-family: 'Poppins', sans-serif; font-size: 2rem; margin-bottom: 30px;">Gallery</h2>
+      <div class="gallery-grid" id="galleryGrid" style="grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 900px; margin: 0 auto;">
+        <div class="gallery-item animate-on-scroll" style="background-image: url('images/school1.jpeg'); width: 100%; aspect-ratio: 16/9; border-radius: 0;"></div>
+        <div class="gallery-item animate-on-scroll" style="background-image: url('images/school2.jpeg'); width: 100%; aspect-ratio: 9/16; border-radius: 0; grid-row: span 2;"></div>
+        <div class="gallery-item animate-on-scroll" style="background-image: url('images/school3.jpeg'); width: 100%; aspect-ratio: 16/9; border-radius: 0;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ABOUT ===== -->
+  <section class="welcome section" id="about">
+    <div class="container">
+      <div class="welcome-content animate-on-scroll">
+        <div class="welcome-icon">🏫</div>
+        <h2 class="section-title">About Our School</h2>
+        <p><strong>St. Joseph's HS Varapuzha</strong> is dedicated to providing quality education and holistic development of every student.</p>
+        <p style="margin-top:15px;">Our mission is to inspire young minds, foster creativity, and celebrate excellence in academics, sports, and extracurricular activities.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== NEWS ===== -->
+  <section class="news section" id="news">
+    <div class="container">
+      <h2 class="section-title">Latest News</h2>
+      <p class="section-subtitle">Stay informed with the latest from our school</p>
+
+      <div class="news-grid" id="newsGrid">
+        <div class="news-card animate-on-scroll" data-category="announcement">
+          <div class="news-card-image" style="background-image: url('images/school1.jpeg');">
+            <span class="news-card-category">Announcement</span>
+          </div>
+          <div class="news-card-body">
+            <div class="news-card-date">📅 June 18, 2026</div>
+            <h3>School Opening</h3>
+            <p>Welcome back to school! We are excited to start the new academic year with all our students.</p>
+            <a href="#" class="btn btn-navy btn-sm" onclick="openNewsModal(); return false;">Read More</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== EVENTS ===== -->
+  <section class="events section" id="events">
+    <div class="container">
+      <h2 class="section-title">Event Highlights</h2>
+      <p class="section-subtitle">Moments that bring our school community together</p>
+
+      <div class="events-grid">
+        <div class="event-card animate-on-scroll">
+          <div class="event-banner" style="background-image: url('images/school1.jpeg');">
+            <div class="event-date-badge">
+              <span class="day">18</span>
+              <span class="month">Jun</span>
+            </div>
+          </div>
+          <div class="event-body">
+            <h3>School Opening</h3>
+            <p>Welcome back to school! We are excited to start the new academic year with all our students.</p>
+            <a href="#" class="btn btn-navy btn-sm">View Gallery</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CONTACT ===== -->
+  <section class="contact section" id="contact">
+    <div class="container">
+      <h2 class="section-title">Contact Us</h2>
+      <p class="section-subtitle">We'd love to hear from you</p>
+
+      <div class="contact-wrapper">
+        <div class="contact-info">
+          <div class="contact-item">
+            <div class="contact-icon">🏫</div>
+            <div>
+              <h4>School Name</h4>
+              <p>St. Joseph's HS Varapuzha</p>
+            </div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-icon">📍</div>
+            <div>
+              <h4>Address</h4>
+              <p>Edampadam, Varapuzha Landing P O, Kochi, Kerala, India</p>
+            </div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-icon">📞</div>
+            <div>
+              <h4>Phone</h4>
+              <p>0484 251 2191</p>
+            </div>
+          </div>
+          <div class="contact-item">
+            <div class="contact-icon">✉️</div>
+            <div>
+              <h4>Email</h4>
+              <p>stjosephsvpz@gmail.com</p>
+            </div>
+          </div>
+          <div class="contact-map">
+            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d251481.41761870374!2d76.17972791796874!3d10.011267599999995!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3b07c0e5d5d5d5d5%3A0x5d5d5d5d5d5d5d5d!2sVarapuzha%2C%20Kerala!5e0!3m2!1sen!2sin!4v1" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
+          </div>
+        </div>
+
+        <form class="contact-form" id="contactForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="name">Name</label>
+              <input type="text" id="name" required placeholder="Your full name">
+            </div>
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input type="email" id="email" required placeholder="Your email address">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="subject">Subject</label>
+            <input type="text" id="subject" required placeholder="Subject of your message">
+          </div>
+          <div class="form-group">
+            <label for="message">Message</label>
+            <textarea id="message" required placeholder="Write your message here..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Send Message</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <h2>The Josephian Journal</h2>
+          <p>Inspiring Minds, Celebrating Excellence. The official digital platform of St. Joseph's HS Varapuzha, showcasing school news, achievements, and student creativity since 2026.</p>
+          <div class="footer-social">
+            <a href="#" aria-label="Facebook">📘</a>
+            <a href="#" aria-label="Instagram">📸</a>
+            <a href="#" aria-label="Twitter">🐦</a>
+            <a href="#" aria-label="YouTube">▶️</a>
+            <a href="#" aria-label="WhatsApp">💬</a>
+          </div>
+        </div>
+        <div>
+          <h3>Quick Links</h3>
+          <ul>
+            <li><a href="#home">Home</a></li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#news">News</a></li>
+            <li><a href="#events">Events</a></li>
+            <li><a href="#gallery">Gallery</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Recent Posts</h3>
+          <ul>
+            <li><a href="#">Science Fair Winners</a></li>
+            <li><a href="#">Football Victory</a></li>
+            <li><a href="#">New Academic Year</a></li>
+            <li><a href="#">Quiz Champions</a></li>
+            <li><a href="#">Environment Day</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Contact Info</h3>
+          <ul>
+            <li><a href="#">📍 Edampadam, Varapuzha Landing P O, Kochi, Kerala, India</a></li>
+            <li><a href="#">📞 0484 251 2191</a></li>
+            <li><a href="#">✉️ stjosephsvpz@gmail.com</a></li>
+            <li><a href="#">🕒 Mon-Fri: 9AM - 4PM</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 <span>The Josephian Journal</span>. St. Joseph's HS Varapuzha. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lightboxClose">✕</button>
+    <button class="lightbox-nav prev" id="lightboxPrev">‹</button>
+    <button class="lightbox-nav next" id="lightboxNext">›</button>
+    <img class="lightbox-content" id="lightboxImg" src="" alt="Gallery image">
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <!-- News Modal -->
+  <div id="newsModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 9999; justify-content: center; align-items: center;">
+    <div style="background: white; padding: 30px; border-radius: 10px; max-width: 800px; max-height: 80%; overflow-y: auto;">
+      <button onclick="closeNewsModal()" style="float: right; font-size: 24px; background: none; border: none; cursor: pointer;">×</button>
+      <h2 style="color: var(--navy); margin-bottom: 20px;">School Opening</h2>
+      <p style="color: var(--text-light); margin-bottom: 10px;">📅 June 18, 2026</p>
+      <img src="images/school1.jpeg" style="width: 100%; border-radius: 8px; margin-bottom: 20px;">
+      <p style="color: var(--text-dark); line-height: 1.8;">Welcome back to school! We are excited to start the new academic year with all our students. The school campus is ready to welcome everyone with a fresh and vibrant environment. Our teachers have prepared engaging lessons and activities for the year ahead. We look forward to a year full of learning, growth, and wonderful memories together.</p>
+    </div>
+  </div>
+
+  <script>
+    function openNewsModal() {
+      document.getElementById('newsModal').style.display = 'flex';
+    }
+    function closeNewsModal() {
+      document.getElementById('newsModal').style.display = 'none';
+    }
+    // Close modal when clicking outside
+    document.getElementById('newsModal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeNewsModal();
+      }
+    });
+  </script>
+  <script src="js/script.js"></script>
+</body>
+</html>
