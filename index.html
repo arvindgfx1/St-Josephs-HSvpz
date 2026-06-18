@@ -111,10 +111,8 @@
   <section class="gallery-preview section" id="gallery">
     <div class="container">
       <h2 style="text-align: center; color: #1e88e5; font-family: 'Poppins', sans-serif; font-size: 2rem; margin-bottom: 30px;">Gallery</h2>
-      <div class="gallery-grid" id="galleryGrid" style="grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 900px; margin: 0 auto;">
-        <div class="gallery-item animate-on-scroll" style="background-image: url('images/school1.jpeg'); width: 100%; aspect-ratio: 16/9; border-radius: 0;"></div>
-        <div class="gallery-item animate-on-scroll" style="background-image: url('images/school2.jpeg'); width: 100%; aspect-ratio: 9/16; border-radius: 0; grid-row: span 2;"></div>
-        <div class="gallery-item animate-on-scroll" style="background-image: url('images/school3.jpeg'); width: 100%; aspect-ratio: 16/9; border-radius: 0;"></div>
+      <div class="gallery-grid" id="galleryGrid" style="grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 900px; margin: 0 auto;">
+        <!-- Loaded dynamically from Supabase -->
       </div>
     </div>
   </section>
@@ -136,19 +134,9 @@
     <div class="container">
       <h2 class="section-title">Latest News</h2>
       <p class="section-subtitle">Stay informed with the latest from our school</p>
-
       <div class="news-grid" id="newsGrid">
-        <div class="news-card animate-on-scroll" data-category="announcement">
-          <div class="news-card-image" style="background-image: url('images/school1.jpeg');">
-            <span class="news-card-category">Announcement</span>
-          </div>
-          <div class="news-card-body">
-            <div class="news-card-date">📅 June 18, 2026</div>
-            <h3>School Opening</h3>
-            <p>Welcome back to school! We are excited to start the new academic year with all our students.</p>
-            <a href="#" class="btn btn-navy btn-sm" onclick="openNewsModal(); return false;">Read More</a>
-          </div>
-        </div>
+        <!-- Loaded dynamically from Supabase -->
+        <div class="news-loading" style="grid-column:1/-1;text-align:center;padding:40px;color:#666;">Loading news...</div>
       </div>
     </div>
   </section>
@@ -158,21 +146,9 @@
     <div class="container">
       <h2 class="section-title">Event Highlights</h2>
       <p class="section-subtitle">Moments that bring our school community together</p>
-
-      <div class="events-grid">
-        <div class="event-card animate-on-scroll">
-          <div class="event-banner" style="background-image: url('images/school1.jpeg');">
-            <div class="event-date-badge">
-              <span class="day">18</span>
-              <span class="month">Jun</span>
-            </div>
-          </div>
-          <div class="event-body">
-            <h3>School Opening</h3>
-            <p>Welcome back to school! We are excited to start the new academic year with all our students.</p>
-            <a href="#" class="btn btn-navy btn-sm">View Gallery</a>
-          </div>
-        </div>
+      <div class="events-grid" id="eventsGrid">
+        <!-- Loaded dynamically from Supabase -->
+        <div class="events-loading" style="grid-column:1/-1;text-align:center;padding:40px;color:#666;">Loading events...</div>
       </div>
     </div>
   </section>
@@ -292,7 +268,9 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <p>&copy; 2026 <span>The Josephian Journal</span>. St. Joseph's HS Varapuzha. All Rights Reserved.</p>
+        <p>&copy; 2026 <span>The Josephian Journal</span>. St. Joseph's HS Varapuzha. All Rights Reserved.
+          &nbsp;·&nbsp; <a href="admin.html" style="color:rgba(255,255,255,0.4);font-size:0.75rem;" aria-label="Admin Panel">Admin</a>
+        </p>
       </div>
     </div>
   </footer>
@@ -306,31 +284,41 @@
     <div class="lightbox-caption" id="lightboxCaption"></div>
   </div>
 
-  <!-- News Modal -->
-  <div id="newsModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 9999; justify-content: center; align-items: center;">
-    <div style="background: white; padding: 30px; border-radius: 10px; max-width: 800px; max-height: 80%; overflow-y: auto;">
-      <button onclick="closeNewsModal()" style="float: right; font-size: 24px; background: none; border: none; cursor: pointer;">×</button>
-      <h2 style="color: var(--navy); margin-bottom: 20px;">School Opening</h2>
-      <p style="color: var(--text-light); margin-bottom: 10px;">📅 June 18, 2026</p>
-      <img src="images/school1.jpeg" style="width: 100%; border-radius: 8px; margin-bottom: 20px;">
-      <p style="color: var(--text-dark); line-height: 1.8;">Welcome back to school! We are excited to start the new academic year with all our students. The school campus is ready to welcome everyone with a fresh and vibrant environment. Our teachers have prepared engaging lessons and activities for the year ahead. We look forward to a year full of learning, growth, and wonderful memories together.</p>
+  <!-- News Detail Modal (dynamic) -->
+  <div id="newsModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; justify-content:center; align-items:center;">
+    <div style="background:white; padding:30px; border-radius:10px; max-width:800px; width:90%; max-height:85vh; overflow-y:auto; position:relative;">
+      <button onclick="closeNewsModal()" style="position:absolute; top:14px; right:18px; font-size:24px; background:none; border:none; cursor:pointer; color:#333;">×</button>
+      <div id="newsModalContent"></div>
     </div>
   </div>
 
   <script>
-    function openNewsModal() {
+    function openNewsModal(news) {
+      const d = new Date(news.date);
+      const dateStr = d.toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' });
+      const img = news.image_url
+        ? `<img src="${news.image_url}" style="width:100%;border-radius:8px;object-fit:cover;margin-bottom:20px;max-height:300px;">`
+        : '';
+      document.getElementById('newsModalContent').innerHTML = `
+        <h2 style="color:var(--navy);margin-bottom:10px;">${news.title}</h2>
+        <p style="color:var(--text-light);margin-bottom:16px;">📅 ${dateStr}
+          &nbsp;·&nbsp; <span style="background:#eaf4ff;color:#1a6fa3;padding:2px 8px;border-radius:100px;font-size:0.8rem;text-transform:capitalize;">${news.category}</span>
+        </p>
+        ${img}
+        <p style="color:var(--text-dark);line-height:1.9;white-space:pre-wrap;">${news.content}</p>
+      `;
       document.getElementById('newsModal').style.display = 'flex';
     }
     function closeNewsModal() {
       document.getElementById('newsModal').style.display = 'none';
     }
-    // Close modal when clicking outside
     document.getElementById('newsModal').addEventListener('click', function(e) {
-      if (e.target === this) {
-        closeNewsModal();
-      }
+      if (e.target === this) closeNewsModal();
     });
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/database.js"></script>
   <script src="js/script.js"></script>
 </body>
 </html>

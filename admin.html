@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel | The Josephian Journal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+  <!-- ===== LOGIN SCREEN ===== -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-logo">
+        <img src="images/logo.png" alt="School Logo">
+      </div>
+      <h1>Admin Panel</h1>
+      <p class="login-subtitle">The Josephian Journal</p>
+      <form id="loginForm" class="login-form">
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" required placeholder="admin@example.com" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" required placeholder="••••••••" autocomplete="current-password">
+            <button type="button" class="toggle-pw" id="togglePw">👁</button>
+          </div>
+        </div>
+        <div id="loginError" class="login-error" style="display:none;"></div>
+        <button type="submit" class="btn-login" id="loginBtn">Sign In</button>
+      </form>
+      <a href="index.html" class="back-to-site">← Back to Website</a>
+    </div>
+  </div>
+
+  <!-- ===== ADMIN LAYOUT ===== -->
+  <div id="adminApp" class="admin-app" style="display:none;">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <img src="images/logo.png" alt="Logo" class="sidebar-logo">
+        <span class="sidebar-title">Admin</span>
+        <button class="sidebar-close" id="sidebarClose">✕</button>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active" data-page="dashboard">
+          <span class="nav-icon">📊</span><span>Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" data-page="news">
+          <span class="nav-icon">📰</span><span>News</span>
+          <span class="nav-badge" id="newsBadge" style="display:none;"></span>
+        </a>
+        <a href="#" class="nav-item" data-page="events">
+          <span class="nav-icon">🎉</span><span>Events</span>
+        </a>
+        <a href="#" class="nav-item" data-page="gallery">
+          <span class="nav-icon">🖼️</span><span>Gallery</span>
+        </a>
+        <a href="#" class="nav-item" data-page="contacts">
+          <span class="nav-icon">✉️</span><span>Messages</span>
+          <span class="nav-badge" id="contactsBadge" style="display:none;"></span>
+        </a>
+        <a href="#" class="nav-item" data-page="settings">
+          <span class="nav-icon">⚙️</span><span>Settings</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="admin-info">
+          <div class="admin-avatar" id="adminAvatar">A</div>
+          <div>
+            <div class="admin-name" id="adminName">Admin</div>
+            <div class="admin-email" id="adminEmail"></div>
+          </div>
+        </div>
+        <button class="btn-logout" id="logoutBtn">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+
+      <!-- Top Bar -->
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle">☰</button>
+        <div class="topbar-title" id="topbarTitle">Dashboard</div>
+        <div class="topbar-right">
+          <span class="topbar-school">St. Joseph's HS Varapuzha</span>
+          <a href="index.html" target="_blank" class="btn-view-site">View Site ↗</a>
+        </div>
+      </header>
+
+      <!-- Page: Dashboard -->
+      <main class="page-content" id="page-dashboard">
+        <div class="page-header">
+          <h2>Dashboard</h2>
+          <p>Welcome back! Here's what's happening on your website.</p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon news-icon">📰</div>
+            <div class="stat-info">
+              <div class="stat-number" id="statsNews">—</div>
+              <div class="stat-label">News Articles</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon event-icon">🎉</div>
+            <div class="stat-info">
+              <div class="stat-number" id="statsEvents">—</div>
+              <div class="stat-label">Events</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon gallery-icon">🖼️</div>
+            <div class="stat-info">
+              <div class="stat-number" id="statsGallery">—</div>
+              <div class="stat-label">Gallery Images</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon msg-icon">✉️</div>
+            <div class="stat-info">
+              <div class="stat-number" id="statsMessages">—</div>
+              <div class="stat-label">Unread Messages</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="dash-panel">
+            <div class="dash-panel-header">
+              <h3>Recent News</h3>
+              <button class="btn-sm btn-primary" onclick="AdminApp.navigate('news')">Manage</button>
+            </div>
+            <div id="recentNews" class="recent-list">
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+            </div>
+          </div>
+          <div class="dash-panel">
+            <div class="dash-panel-header">
+              <h3>Unread Messages</h3>
+              <button class="btn-sm btn-primary" onclick="AdminApp.navigate('contacts')">View All</button>
+            </div>
+            <div id="recentMessages" class="recent-list">
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Page: News -->
+      <main class="page-content" id="page-news" style="display:none;">
+        <div class="page-header">
+          <div>
+            <h2>News Management</h2>
+            <p>Create, edit, and manage school news articles.</p>
+          </div>
+          <button class="btn-primary" onclick="AdminApp.news.openForm()">+ New Article</button>
+        </div>
+
+        <div class="search-bar">
+          <input type="text" id="newsSearch" placeholder="Search news articles..." oninput="AdminApp.news.search(this.value)">
+          <select id="newsCatFilter" onchange="AdminApp.news.filter()">
+            <option value="">All Categories</option>
+            <option value="announcement">Announcement</option>
+            <option value="achievement">Achievement</option>
+            <option value="event">Event</option>
+            <option value="sports">Sports</option>
+            <option value="academic">Academic</option>
+            <option value="general">General</option>
+          </select>
+        </div>
+
+        <div id="newsTableWrap" class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="newsTableBody">
+              <tr><td colspan="4" class="loading-cell">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+
+      <!-- Page: Events -->
+      <main class="page-content" id="page-events" style="display:none;">
+        <div class="page-header">
+          <div>
+            <h2>Events Management</h2>
+            <p>Create, edit, and manage school events.</p>
+          </div>
+          <button class="btn-primary" onclick="AdminApp.events.openForm()">+ New Event</button>
+        </div>
+
+        <div class="search-bar">
+          <input type="text" id="eventsSearch" placeholder="Search events..." oninput="AdminApp.events.search(this.value)">
+        </div>
+
+        <div id="eventsTableWrap" class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Date</th>
+                <th>Image</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="eventsTableBody">
+              <tr><td colspan="4" class="loading-cell">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+
+      <!-- Page: Gallery -->
+      <main class="page-content" id="page-gallery" style="display:none;">
+        <div class="page-header">
+          <div>
+            <h2>Gallery Management</h2>
+            <p>Upload and manage gallery images.</p>
+          </div>
+          <button class="btn-primary" onclick="AdminApp.gallery.openForm()">+ Add Image</button>
+        </div>
+
+        <div class="search-bar">
+          <input type="text" id="gallerySearch" placeholder="Search gallery..." oninput="AdminApp.gallery.search(this.value)">
+          <select id="galleryCatFilter" onchange="AdminApp.gallery.filter()">
+            <option value="">All Categories</option>
+            <option value="events">Events</option>
+            <option value="sports">Sports</option>
+            <option value="academic">Academic</option>
+            <option value="cultural">Cultural</option>
+            <option value="general">General</option>
+          </select>
+        </div>
+
+        <div id="galleryGrid" class="admin-gallery-grid">
+          <div class="loading-cell" style="grid-column:1/-1;text-align:center;padding:40px;">Loading...</div>
+        </div>
+      </main>
+
+      <!-- Page: Contacts -->
+      <main class="page-content" id="page-contacts" style="display:none;">
+        <div class="page-header">
+          <div>
+            <h2>Messages</h2>
+            <p>Contact form submissions from your website visitors.</p>
+          </div>
+          <button class="btn-secondary" onclick="AdminApp.contacts.markAllRead()">Mark All Read</button>
+        </div>
+
+        <div class="search-bar">
+          <input type="text" id="contactsSearch" placeholder="Search messages..." oninput="AdminApp.contacts.search(this.value)">
+          <select id="contactsFilter" onchange="AdminApp.contacts.filter()">
+            <option value="">All Messages</option>
+            <option value="unread">Unread</option>
+            <option value="read">Read</option>
+          </select>
+        </div>
+
+        <div id="contactsTableWrap" class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Subject</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="contactsTableBody">
+              <tr><td colspan="6" class="loading-cell">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+
+      <!-- Page: Settings -->
+      <main class="page-content" id="page-settings" style="display:none;">
+        <div class="page-header">
+          <div>
+            <h2>Settings</h2>
+            <p>Manage admin account and website configuration.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="settings-panel">
+            <h3>Account Settings</h3>
+            <form id="settingsPasswordForm" class="settings-form">
+              <div class="form-group">
+                <label>Current Email</label>
+                <input type="text" id="settingsEmail" readonly class="readonly-input">
+              </div>
+              <div class="form-group">
+                <label for="newPassword">New Password</label>
+                <input type="password" id="newPassword" placeholder="Enter new password (min 6 chars)">
+              </div>
+              <div class="form-group">
+                <label for="confirmPassword">Confirm Password</label>
+                <input type="password" id="confirmPassword" placeholder="Confirm new password">
+              </div>
+              <button type="submit" class="btn-primary">Update Password</button>
+            </form>
+          </div>
+
+          <div class="settings-panel">
+            <h3>Quick Actions</h3>
+            <div class="quick-actions">
+              <a href="index.html" target="_blank" class="action-btn">
+                <span>🌐</span> View Public Website
+              </a>
+              <button class="action-btn" onclick="AdminApp.dashboard.refresh()">
+                <span>🔄</span> Refresh Dashboard
+              </button>
+              <button class="action-btn danger" onclick="AdminApp.auth.logout()">
+                <span>🔓</span> Sign Out
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-panel">
+            <h3>Website Info</h3>
+            <div class="info-list">
+              <div class="info-row"><span>School</span><strong>St. Joseph's HS Varapuzha</strong></div>
+              <div class="info-row"><span>Website</span><strong>The Josephian Journal</strong></div>
+              <div class="info-row"><span>Location</span><strong>Varapuzha, Kerala</strong></div>
+              <div class="info-row"><span>Contact</span><strong>0484 251 2191</strong></div>
+              <div class="info-row"><span>Email</span><strong>stjosephsvpz@gmail.com</strong></div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+    </div><!-- end main-wrapper -->
+  </div><!-- end admin-app -->
+
+  <!-- ===== MODALS ===== -->
+
+  <!-- News Form Modal -->
+  <div id="newsModal" class="modal" style="display:none;">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="newsModalTitle">Add News Article</h3>
+        <button class="modal-close" onclick="AdminApp.news.closeForm()">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="newsForm">
+          <input type="hidden" id="newsId">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="newsTitle">Title *</label>
+              <input type="text" id="newsTitle" required placeholder="Article title">
+            </div>
+            <div class="form-group">
+              <label for="newsCategory">Category *</label>
+              <select id="newsCategory" required>
+                <option value="announcement">Announcement</option>
+                <option value="achievement">Achievement</option>
+                <option value="event">Event</option>
+                <option value="sports">Sports</option>
+                <option value="academic">Academic</option>
+                <option value="general">General</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="newsDate">Date *</label>
+              <input type="date" id="newsDate" required>
+            </div>
+            <div class="form-group">
+              <label for="newsImageUrl">Image URL</label>
+              <input type="text" id="newsImageUrl" placeholder="https://... or leave blank">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Upload Image</label>
+            <div class="upload-zone" id="newsUploadZone">
+              <input type="file" id="newsImageFile" accept="image/*" style="display:none;">
+              <div class="upload-placeholder" onclick="document.getElementById('newsImageFile').click()">
+                <span>📁</span> Click to upload image
+              </div>
+              <img id="newsImagePreview" class="upload-preview" style="display:none;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="newsContent">Content *</label>
+            <textarea id="newsContent" required rows="6" placeholder="Write the full article content here..."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="AdminApp.news.closeForm()">Cancel</button>
+        <button class="btn-primary" onclick="AdminApp.news.save()" id="newsSaveBtn">Save Article</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Events Form Modal -->
+  <div id="eventsModal" class="modal" style="display:none;">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="eventsModalTitle">Add Event</h3>
+        <button class="modal-close" onclick="AdminApp.events.closeForm()">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="eventsForm">
+          <input type="hidden" id="eventId">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="eventTitle">Title *</label>
+              <input type="text" id="eventTitle" required placeholder="Event title">
+            </div>
+            <div class="form-group">
+              <label for="eventDate">Event Date *</label>
+              <input type="date" id="eventDate" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="eventImageUrl">Image URL</label>
+            <input type="text" id="eventImageUrl" placeholder="https://... or leave blank">
+          </div>
+          <div class="form-group">
+            <label>Upload Image</label>
+            <div class="upload-zone" id="eventUploadZone">
+              <input type="file" id="eventImageFile" accept="image/*" style="display:none;">
+              <div class="upload-placeholder" onclick="document.getElementById('eventImageFile').click()">
+                <span>📁</span> Click to upload image
+              </div>
+              <img id="eventImagePreview" class="upload-preview" style="display:none;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="eventDescription">Description *</label>
+            <textarea id="eventDescription" required rows="5" placeholder="Describe the event..."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="AdminApp.events.closeForm()">Cancel</button>
+        <button class="btn-primary" onclick="AdminApp.events.save()" id="eventSaveBtn">Save Event</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gallery Form Modal -->
+  <div id="galleryModal" class="modal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="galleryModalTitle">Add Gallery Image</h3>
+        <button class="modal-close" onclick="AdminApp.gallery.closeForm()">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="galleryForm">
+          <input type="hidden" id="galleryId">
+          <div class="form-group">
+            <label for="galleryTitle">Title *</label>
+            <input type="text" id="galleryTitle" required placeholder="Image title">
+          </div>
+          <div class="form-group">
+            <label for="galleryCategory">Category</label>
+            <select id="galleryCategory">
+              <option value="general">General</option>
+              <option value="events">Events</option>
+              <option value="sports">Sports</option>
+              <option value="academic">Academic</option>
+              <option value="cultural">Cultural</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="galleryImageUrl">Image URL</label>
+            <input type="text" id="galleryImageUrl" placeholder="https://... or upload below">
+          </div>
+          <div class="form-group">
+            <label>Upload Image</label>
+            <div class="upload-zone">
+              <input type="file" id="galleryImageFile" accept="image/*" style="display:none;">
+              <div class="upload-placeholder" onclick="document.getElementById('galleryImageFile').click()">
+                <span>📁</span> Click to upload image
+              </div>
+              <img id="galleryImagePreview" class="upload-preview" style="display:none;">
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="AdminApp.gallery.closeForm()">Cancel</button>
+        <button class="btn-primary" onclick="AdminApp.gallery.save()" id="gallerySaveBtn">Save Image</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact View Modal -->
+  <div id="contactViewModal" class="modal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Message Details</h3>
+        <button class="modal-close" onclick="AdminApp.contacts.closeView()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="contactViewContent"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="AdminApp.contacts.closeView()">Close</button>
+        <button class="btn-danger" id="contactDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="confirmModal" class="modal" style="display:none;">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Confirm Delete</h3>
+        <button class="modal-close" onclick="AdminApp.closeConfirm()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage">Are you sure you want to delete this item? This action cannot be undone.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="AdminApp.closeConfirm()">Cancel</button>
+        <button class="btn-danger" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="adminToast" class="admin-toast"></div>
+
+  <script src="js/supabase-config.js"></script>
+  <script src="js/database.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
