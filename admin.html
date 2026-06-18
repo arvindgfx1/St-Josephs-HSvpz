@@ -396,14 +396,18 @@
             </div>
           </div>
           <div class="form-group">
-            <label>Upload Image</label>
-            <div class="upload-zone" id="newsUploadZone">
-              <input type="file" id="newsImageFile" accept="image/*" style="display:none;">
-              <div class="upload-placeholder" onclick="document.getElementById('newsImageFile').click()">
-                <span>📁</span> Click to upload image
+            <label>Upload Photos <span style="color:var(--text-light);font-weight:400;">(select multiple — first photo becomes cover)</span></label>
+            <div class="multi-upload-zone" id="newsDropZone">
+              <input type="file" id="newsImageFile" accept="image/*" multiple style="display:none;">
+              <div class="multi-upload-placeholder" id="newsUploadPlaceholder">
+                <div style="font-size:2rem;margin-bottom:6px;">📸</div>
+                <div style="font-weight:600;margin-bottom:4px;">Drag &amp; drop photos here</div>
+                <div style="color:var(--text-light);font-size:0.82rem;margin-bottom:10px;">or click to browse</div>
+                <button type="button" class="btn-primary btn-sm" onclick="document.getElementById('newsImageFile').click()">Choose Photos</button>
               </div>
-              <img id="newsImagePreview" class="upload-preview" style="display:none;">
+              <div id="newsPreviewGrid" class="multi-preview-grid"></div>
             </div>
+            <input type="hidden" id="newsImageUrl">
           </div>
           <div class="form-group">
             <label for="newsContent">Content *</label>
@@ -439,18 +443,18 @@
             </div>
           </div>
           <div class="form-group">
-            <label for="eventImageUrl">Image URL</label>
-            <input type="text" id="eventImageUrl" placeholder="https://... or leave blank">
-          </div>
-          <div class="form-group">
-            <label>Upload Image</label>
-            <div class="upload-zone" id="eventUploadZone">
-              <input type="file" id="eventImageFile" accept="image/*" style="display:none;">
-              <div class="upload-placeholder" onclick="document.getElementById('eventImageFile').click()">
-                <span>📁</span> Click to upload image
+            <label>Upload Photos <span style="color:var(--text-light);font-weight:400;">(select multiple — first photo becomes event banner)</span></label>
+            <div class="multi-upload-zone" id="eventDropZone">
+              <input type="file" id="eventImageFile" accept="image/*" multiple style="display:none;">
+              <div class="multi-upload-placeholder" id="eventUploadPlaceholder">
+                <div style="font-size:2rem;margin-bottom:6px;">📸</div>
+                <div style="font-weight:600;margin-bottom:4px;">Drag &amp; drop photos here</div>
+                <div style="color:var(--text-light);font-size:0.82rem;margin-bottom:10px;">or click to browse</div>
+                <button type="button" class="btn-primary btn-sm" onclick="document.getElementById('eventImageFile').click()">Choose Photos</button>
               </div>
-              <img id="eventImagePreview" class="upload-preview" style="display:none;">
+              <div id="eventPreviewGrid" class="multi-preview-grid"></div>
             </div>
+            <input type="hidden" id="eventImageUrl">
           </div>
           <div class="form-group">
             <label for="eventDescription">Description *</label>

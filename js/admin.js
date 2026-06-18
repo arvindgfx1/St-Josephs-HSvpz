@@ -8,6 +8,8 @@ const AdminApp = (() => {
   let galleryData = [];
   let contactsData = [];
   let confirmCallback = null;
+  let newsFiles  = [];   // multi-file queue for news
+  let eventFiles = [];   // multi-file queue for events
 
   // ---- Toast ----
   function toast(message, type = '') {
@@ -86,6 +88,70 @@ const AdminApp = (() => {
   function truncate(str, len = 60) {
     if (!str) return '—';
     return str.length > len ? str.slice(0, len) + '…' : str;
+  }
+
+  // ---- Multi-upload helpers (shared by news, events, gallery) ----
+  function buildMultiUploadZone(config) {
+    // config: { inputId, dropZoneId, previewGridId, placeholderId, filesArr, onAdd }
+    const input     = document.getElementById(config.inputId);
+    const dropZone  = document.getElementById(config.dropZoneId);
+    const grid      = document.getElementById(config.previewGridId);
+    const ph        = document.getElementById(config.placeholderId);
+
+    function renderPreviews() {
+      if (config.filesArr.length === 0) { ph.style.display = 'block'; grid.innerHTML = ''; return; }
+      ph.style.display = 'none';
+      grid.innerHTML = config.filesArr.map((f, i) => `
+        <div class="preview-item" id="${config.previewGridId}-item-${i}">
+          <img src="${URL.createObjectURL(f)}" alt="${f.name}">
+          <button class="preview-remove" onclick="removeMultiFile('${config.filesArr === newsFiles ? 'news' : 'event'}',${i})">✕</button>
+          <div class="preview-name">${f.name}</div>
+        </div>`).join('');
+      if (config.filesArr.length > 0) {
+        const firstItem = grid.querySelector('.preview-item');
+        if (firstItem) firstItem.style.border = '2px solid var(--gold)';
+      }
+    }
+
+    function addFiles(files) {
+      Array.from(files).forEach(f => {
+        if (!f.type.startsWith('image/')) return;
+        if (config.filesArr.find(x => x.name === f.name && x.size === f.size)) return;
+        config.filesArr.push(f);
+      });
+      renderPreviews();
+    }
+
+    input.addEventListener('change', function() { addFiles(this.files); this.value = ''; });
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); addFiles(e.dataTransfer.files); });
+    dropZone.addEventListener('click', e => {
+      if (!e.target.closest('.preview-item') && !e.target.classList.contains('btn-primary')) {
+        input.click();
+      }
+    });
+
+    return { renderPreviews };
+  }
+
+  // Called from HTML onclick for remove buttons
+  window.removeMultiFile = function(type, index) {
+    if (type === 'news')  { newsFiles.splice(index, 1);  newsZone.renderPreviews(); }
+    if (type === 'event') { eventFiles.splice(index, 1); eventZone.renderPreviews(); }
+  };
+
+  // Upload multiple files, show per-item status, return array of URLs
+  async function uploadMultiFiles(filesArr, previewGridId) {
+    const urls = [];
+    for (let i = 0; i < filesArr.length; i++) {
+      const itemEl = document.getElementById(`${previewGridId}-item-${i}`);
+      if (itemEl) { const s = document.createElement('div'); s.className = 'preview-status'; s.textContent = '⏳'; itemEl.appendChild(s); }
+      const url = await DB.gallery.uploadImage(filesArr[i]);
+      urls.push(url || null);
+      if (itemEl) { const s = itemEl.querySelector('.preview-status'); if (s) s.textContent = url ? '✅' : '❌'; }
+    }
+    return urls;
   }
 
   // =============================
@@ -309,7 +375,9 @@ const AdminApp = (() => {
       form.reset();
       document.getElementById('newsId').value = '';
       document.getElementById('newsDate').value = new Date().toISOString().split('T')[0];
-      document.getElementById('newsImagePreview').style.display = 'none';
+      // Reset multi-upload
+      newsFiles.length = 0;
+      newsZone.renderPreviews();
 
       if (id) {
         const item = newsData.find(n => n.id == id);
@@ -321,60 +389,73 @@ const AdminApp = (() => {
         document.getElementById('newsDate').value = item.date;
         document.getElementById('newsContent').value = item.content;
         document.getElementById('newsImageUrl').value = item.image_url || '';
+        // Show current cover as single preview
         if (item.image_url) {
-          const prev = document.getElementById('newsImagePreview');
-          prev.src = item.image_url;
-          prev.style.display = 'block';
-          document.querySelector('#newsModal .upload-placeholder').style.display = 'none';
+          newsFiles.length = 0;
+          const grid = document.getElementById('newsPreviewGrid');
+          const ph   = document.getElementById('newsUploadPlaceholder');
+          ph.style.display = 'none';
+          grid.innerHTML = `<div class="preview-item">
+            <img src="${item.image_url}" alt="current">
+            <div class="preview-name">Current cover</div>
+          </div>`;
         }
       } else {
         document.getElementById('newsModalTitle').textContent = 'Add News Article';
+        document.getElementById('newsImageUrl').value = '';
       }
       document.getElementById('newsModal').style.display = 'flex';
     },
 
     closeForm() {
       document.getElementById('newsModal').style.display = 'none';
+      newsFiles.length = 0;
     },
 
     async save() {
-      const id = document.getElementById('newsId').value;
-      const title = document.getElementById('newsTitle').value.trim();
+      const id       = document.getElementById('newsId').value;
+      const title    = document.getElementById('newsTitle').value.trim();
       const category = document.getElementById('newsCategory').value;
-      const date = document.getElementById('newsDate').value;
-      const content = document.getElementById('newsContent').value.trim();
-      let image_url = document.getElementById('newsImageUrl').value.trim();
+      const date     = document.getElementById('newsDate').value;
+      const content  = document.getElementById('newsContent').value.trim();
+      let   coverUrl = document.getElementById('newsImageUrl').value.trim();
 
       if (!title || !category || !date || !content) {
         toast('Please fill in all required fields.', 'error'); return;
       }
 
-      // Upload image if file selected
-      const file = document.getElementById('newsImageFile').files[0];
-      if (file) {
-        const btn = document.getElementById('newsSaveBtn');
-        btn.textContent = 'Uploading…'; btn.disabled = true;
-        const url = await DB.gallery.uploadImage(file);
-        btn.textContent = 'Save Article'; btn.disabled = false;
-        if (url) image_url = url;
+      const btn = document.getElementById('newsSaveBtn');
+      btn.disabled = true;
+
+      // Upload photos if any selected
+      if (newsFiles.length > 0) {
+        btn.textContent = `Uploading ${newsFiles.length} photo${newsFiles.length > 1 ? 's' : ''}…`;
+        const urls = await uploadMultiFiles(newsFiles, 'newsPreviewGrid');
+        const validUrls = urls.filter(Boolean);
+
+        // First photo = cover image for the article
+        if (validUrls.length > 0) coverUrl = validUrls[0];
+
+        // Remaining photos go to gallery automatically
+        const cat = category === 'announcement' ? 'general' : category;
+        for (let i = 1; i < validUrls.length; i++) {
+          await DB.gallery.create({ title: title + ' ' + (i + 1), category: cat, image_url: validUrls[i] });
+        }
+        if (validUrls.length > 1) toast(`${validUrls.length - 1} extra photo${validUrls.length > 2 ? 's' : ''} added to gallery.`);
       }
 
-      const btn = document.getElementById('newsSaveBtn');
-      btn.textContent = 'Saving…'; btn.disabled = true;
-
+      btn.textContent = 'Saving…';
       let result;
       if (id) {
-        result = await DB.news.update(id, { title, category, date, content, image_url });
+        result = await DB.news.update(id, { title, category, date, content, image_url: coverUrl });
       } else {
-        result = await DB.news.create({ title, category, date, content, image_url });
+        result = await DB.news.create({ title, category, date, content, image_url: coverUrl });
       }
 
       btn.textContent = 'Save Article'; btn.disabled = false;
-
       if (result) {
         toast(id ? 'Article updated!' : 'Article created!', 'success');
-        this.closeForm();
-        this.load();
+        this.closeForm(); this.load();
       } else {
         toast('Failed to save. Check Supabase config.', 'error');
       }
@@ -389,15 +470,7 @@ const AdminApp = (() => {
     }
   };
 
-  // News image upload preview
-  document.getElementById('newsImageFile').addEventListener('change', function() {
-    const file = this.files[0];
-    if (!file) return;
-    const prev = document.getElementById('newsImagePreview');
-    prev.src = URL.createObjectURL(file);
-    prev.style.display = 'block';
-    document.querySelector('#newsModal .upload-placeholder').style.display = 'none';
-  });
+  // (news file input handled by buildMultiUploadZone)
 
   // =============================
   // EVENTS
@@ -453,7 +526,9 @@ const AdminApp = (() => {
       form.reset();
       document.getElementById('eventId').value = '';
       document.getElementById('eventDate').value = new Date().toISOString().split('T')[0];
-      document.getElementById('eventImagePreview').style.display = 'none';
+      // Reset multi-upload
+      eventFiles.length = 0;
+      eventZone.renderPreviews();
 
       if (id) {
         const item = eventsData.find(ev => ev.id == id);
@@ -465,57 +540,67 @@ const AdminApp = (() => {
         document.getElementById('eventDescription').value = item.description;
         document.getElementById('eventImageUrl').value = item.image_url || '';
         if (item.image_url) {
-          const prev = document.getElementById('eventImagePreview');
-          prev.src = item.image_url;
-          prev.style.display = 'block';
-          document.querySelector('#eventsModal .upload-placeholder').style.display = 'none';
+          eventFiles.length = 0;
+          const grid = document.getElementById('eventPreviewGrid');
+          const ph   = document.getElementById('eventUploadPlaceholder');
+          ph.style.display = 'none';
+          grid.innerHTML = `<div class="preview-item">
+            <img src="${item.image_url}" alt="current">
+            <div class="preview-name">Current banner</div>
+          </div>`;
         }
       } else {
         document.getElementById('eventsModalTitle').textContent = 'Add Event';
+        document.getElementById('eventImageUrl').value = '';
       }
       document.getElementById('eventsModal').style.display = 'flex';
     },
 
     closeForm() {
       document.getElementById('eventsModal').style.display = 'none';
+      eventFiles.length = 0;
     },
 
     async save() {
-      const id = document.getElementById('eventId').value;
-      const title = document.getElementById('eventTitle').value.trim();
-      const event_date = document.getElementById('eventDate').value;
+      const id          = document.getElementById('eventId').value;
+      const title       = document.getElementById('eventTitle').value.trim();
+      const event_date  = document.getElementById('eventDate').value;
       const description = document.getElementById('eventDescription').value.trim();
-      let image_url = document.getElementById('eventImageUrl').value.trim();
+      let   coverUrl    = document.getElementById('eventImageUrl').value.trim();
 
       if (!title || !event_date || !description) {
         toast('Please fill in all required fields.', 'error'); return;
       }
 
-      const file = document.getElementById('eventImageFile').files[0];
-      if (file) {
-        const btn = document.getElementById('eventSaveBtn');
-        btn.textContent = 'Uploading…'; btn.disabled = true;
-        const url = await DB.gallery.uploadImage(file);
-        btn.textContent = 'Save Event'; btn.disabled = false;
-        if (url) image_url = url;
+      const btn = document.getElementById('eventSaveBtn');
+      btn.disabled = true;
+
+      if (eventFiles.length > 0) {
+        btn.textContent = `Uploading ${eventFiles.length} photo${eventFiles.length > 1 ? 's' : ''}…`;
+        const urls = await uploadMultiFiles(eventFiles, 'eventPreviewGrid');
+        const validUrls = urls.filter(Boolean);
+
+        if (validUrls.length > 0) coverUrl = validUrls[0];
+
+        // Extra photos go to gallery
+        for (let i = 1; i < validUrls.length; i++) {
+          await DB.gallery.create({ title: title + ' ' + (i + 1), category: 'events', image_url: validUrls[i] });
+        }
+        if (validUrls.length > 1) toast(`${validUrls.length - 1} extra photo${validUrls.length > 2 ? 's' : ''} added to gallery.`);
       }
 
-      const btn = document.getElementById('eventSaveBtn');
-      btn.textContent = 'Saving…'; btn.disabled = true;
-
+      btn.textContent = 'Saving…';
       let result;
       if (id) {
-        result = await DB.events.update(id, { title, event_date, description, image_url });
+        result = await DB.events.update(id, { title, event_date, description, image_url: coverUrl });
       } else {
-        result = await DB.events.create({ title, event_date, description, image_url });
+        result = await DB.events.create({ title, event_date, description, image_url: coverUrl });
       }
 
       btn.textContent = 'Save Event'; btn.disabled = false;
-
       if (result) {
         toast(id ? 'Event updated!' : 'Event created!', 'success');
-        this.closeForm();
-        this.load();
+        this.closeForm(); this.load();
       } else {
         toast('Failed to save. Check Supabase config.', 'error');
       }
@@ -530,15 +615,7 @@ const AdminApp = (() => {
     }
   };
 
-  // Events image upload preview
-  document.getElementById('eventImageFile').addEventListener('change', function() {
-    const file = this.files[0];
-    if (!file) return;
-    const prev = document.getElementById('eventImagePreview');
-    prev.src = URL.createObjectURL(file);
-    prev.style.display = 'block';
-    document.querySelector('#eventsModal .upload-placeholder').style.display = 'none';
-  });
+  // (event file input handled by buildMultiUploadZone)
 
   // =============================
   // GALLERY
@@ -975,6 +1052,20 @@ const AdminApp = (() => {
     document.getElementById(id).addEventListener('click', function(e) {
       if (e.target === this) this.style.display = 'none';
     });
+  });
+
+  // =============================
+  // INIT MULTI-UPLOAD ZONES
+  // =============================
+  const newsZone = buildMultiUploadZone({
+    inputId: 'newsImageFile', dropZoneId: 'newsDropZone',
+    previewGridId: 'newsPreviewGrid', placeholderId: 'newsUploadPlaceholder',
+    filesArr: newsFiles
+  });
+  const eventZone = buildMultiUploadZone({
+    inputId: 'eventImageFile', dropZoneId: 'eventDropZone',
+    previewGridId: 'eventPreviewGrid', placeholderId: 'eventUploadPlaceholder',
+    filesArr: eventFiles
   });
 
   // =============================
