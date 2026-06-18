@@ -467,47 +467,97 @@
 
   <!-- Gallery Form Modal -->
   <div id="galleryModal" class="modal" style="display:none;">
-    <div class="modal-card">
+    <div class="modal-card modal-lg">
       <div class="modal-header">
-        <h3 id="galleryModalTitle">Add Gallery Image</h3>
+        <h3 id="galleryModalTitle">Add Gallery Images</h3>
         <button class="modal-close" onclick="AdminApp.gallery.closeForm()">✕</button>
       </div>
       <div class="modal-body">
-        <form id="galleryForm">
+
+        <!-- SINGLE EDIT MODE (shown when editing existing image) -->
+        <form id="galleryForm" style="display:none;">
           <input type="hidden" id="galleryId">
-          <div class="form-group">
-            <label for="galleryTitle">Title *</label>
-            <input type="text" id="galleryTitle" required placeholder="Image title">
-          </div>
-          <div class="form-group">
-            <label for="galleryCategory">Category</label>
-            <select id="galleryCategory">
-              <option value="general">General</option>
-              <option value="events">Events</option>
-              <option value="sports">Sports</option>
-              <option value="academic">Academic</option>
-              <option value="cultural">Cultural</option>
-            </select>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="galleryTitle">Title *</label>
+              <input type="text" id="galleryTitle" placeholder="Image title">
+            </div>
+            <div class="form-group">
+              <label for="galleryCategory">Category</label>
+              <select id="galleryCategory">
+                <option value="general">General</option>
+                <option value="events">Events</option>
+                <option value="sports">Sports</option>
+                <option value="academic">Academic</option>
+                <option value="cultural">Cultural</option>
+              </select>
+            </div>
           </div>
           <div class="form-group">
             <label for="galleryImageUrl">Image URL</label>
-            <input type="text" id="galleryImageUrl" placeholder="https://... or upload below">
+            <input type="text" id="galleryImageUrl" placeholder="https://...">
           </div>
           <div class="form-group">
-            <label>Upload Image</label>
+            <label>Replace Image</label>
             <div class="upload-zone">
               <input type="file" id="galleryImageFile" accept="image/*" style="display:none;">
               <div class="upload-placeholder" onclick="document.getElementById('galleryImageFile').click()">
-                <span>📁</span> Click to upload image
+                <span>📁</span> Click to upload new image
               </div>
               <img id="galleryImagePreview" class="upload-preview" style="display:none;">
             </div>
           </div>
         </form>
+
+        <!-- MULTI UPLOAD MODE (shown when adding new images) -->
+        <div id="galleryMultiMode">
+          <div class="form-row" style="margin-bottom:16px;">
+            <div class="form-group">
+              <label for="multiCategory">Category for all images</label>
+              <select id="multiCategory">
+                <option value="general">General</option>
+                <option value="events">Events</option>
+                <option value="sports">Sports</option>
+                <option value="academic">Academic</option>
+                <option value="cultural">Cultural</option>
+              </select>
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end;">
+              <button type="button" class="btn-secondary" style="width:100%;" onclick="document.getElementById('multiFileInput').click()">
+                + Add More Photos
+              </button>
+            </div>
+          </div>
+
+          <!-- Drag & drop zone -->
+          <div class="multi-upload-zone" id="multiDropZone">
+            <input type="file" id="multiFileInput" accept="image/*" multiple style="display:none;">
+            <div class="multi-upload-placeholder" id="multiPlaceholder">
+              <div style="font-size:2.5rem;margin-bottom:8px;">📸</div>
+              <div style="font-weight:600;margin-bottom:4px;">Drag & drop photos here</div>
+              <div style="color:var(--text-light);font-size:0.85rem;margin-bottom:12px;">or click to browse</div>
+              <button type="button" class="btn-primary btn-sm" onclick="document.getElementById('multiFileInput').click()">Choose Photos</button>
+            </div>
+            <!-- Preview grid -->
+            <div id="multiPreviewGrid" class="multi-preview-grid"></div>
+          </div>
+
+          <!-- Upload progress -->
+          <div id="uploadProgress" style="display:none;margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span style="font-size:0.85rem;font-weight:600;" id="uploadProgressText">Uploading...</span>
+              <span style="font-size:0.85rem;color:var(--text-light);" id="uploadProgressCount"></span>
+            </div>
+            <div class="progress-bar-wrap">
+              <div class="progress-bar-fill" id="uploadProgressFill"></div>
+            </div>
+          </div>
+        </div>
+
       </div>
       <div class="modal-footer">
         <button class="btn-secondary" onclick="AdminApp.gallery.closeForm()">Cancel</button>
-        <button class="btn-primary" onclick="AdminApp.gallery.save()" id="gallerySaveBtn">Save Image</button>
+        <button class="btn-primary" id="gallerySaveBtn" onclick="AdminApp.gallery.save()">Save Image</button>
       </div>
     </div>
   </div>

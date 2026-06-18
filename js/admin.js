@@ -545,6 +545,7 @@ const AdminApp = (() => {
   // =============================
   const gallery = {
     filtered: [],
+    multiFiles: [],   // queue of File objects for multi-upload
 
     async load() {
       galleryData = await DB.gallery.getAll();
@@ -595,74 +596,184 @@ const AdminApp = (() => {
     },
 
     openForm(id) {
-      const form = document.getElementById('galleryForm');
-      form.reset();
-      document.getElementById('galleryId').value = '';
-      document.getElementById('galleryImagePreview').style.display = 'none';
-      document.querySelector('#galleryModal .upload-placeholder').style.display = 'block';
+      this.multiFiles = [];
 
       if (id) {
+        // EDIT MODE — show single form, hide multi
         const item = galleryData.find(img => img.id == id);
         if (!item) return;
         document.getElementById('galleryModalTitle').textContent = 'Edit Gallery Image';
+        document.getElementById('galleryForm').style.display = 'block';
+        document.getElementById('galleryMultiMode').style.display = 'none';
+        document.getElementById('gallerySaveBtn').textContent = 'Save Changes';
         document.getElementById('galleryId').value = item.id;
         document.getElementById('galleryTitle').value = item.title;
         document.getElementById('galleryCategory').value = item.category || 'general';
         document.getElementById('galleryImageUrl').value = item.image_url || '';
+        const prev = document.getElementById('galleryImagePreview');
         if (item.image_url) {
-          const prev = document.getElementById('galleryImagePreview');
           prev.src = item.image_url;
           prev.style.display = 'block';
-          document.querySelector('#galleryModal .upload-placeholder').style.display = 'none';
+        } else {
+          prev.style.display = 'none';
         }
+        document.getElementById('galleryImageFile').value = '';
       } else {
-        document.getElementById('galleryModalTitle').textContent = 'Add Gallery Image';
+        // ADD MODE — show multi upload, hide single form
+        document.getElementById('galleryModalTitle').textContent = 'Add Gallery Images';
+        document.getElementById('galleryForm').style.display = 'none';
+        document.getElementById('galleryMultiMode').style.display = 'block';
+        document.getElementById('gallerySaveBtn').textContent = 'Upload All';
+        document.getElementById('galleryId').value = '';
+        document.getElementById('multiPreviewGrid').innerHTML = '';
+        document.getElementById('multiPlaceholder').style.display = 'block';
+        document.getElementById('uploadProgress').style.display = 'none';
+        document.getElementById('multiFileInput').value = '';
       }
+
       document.getElementById('galleryModal').style.display = 'flex';
     },
 
     closeForm() {
       document.getElementById('galleryModal').style.display = 'none';
+      this.multiFiles = [];
+    },
+
+    addFiles(files) {
+      Array.from(files).forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+        // avoid duplicates
+        if (this.multiFiles.find(f => f.name === file.name && f.size === file.size)) return;
+        this.multiFiles.push(file);
+      });
+      this.renderPreviews();
+    },
+
+    renderPreviews() {
+      const grid = document.getElementById('multiPreviewGrid');
+      const placeholder = document.getElementById('multiPlaceholder');
+
+      if (this.multiFiles.length === 0) {
+        placeholder.style.display = 'block';
+        grid.innerHTML = '';
+        return;
+      }
+      placeholder.style.display = 'none';
+
+      grid.innerHTML = this.multiFiles.map((file, i) => `
+        <div class="preview-item" id="preview-${i}">
+          <img src="${URL.createObjectURL(file)}" alt="${file.name}">
+          <button class="preview-remove" onclick="AdminApp.gallery.removeFile(${i})">✕</button>
+          <div class="preview-name">${file.name}</div>
+        </div>`).join('');
+    },
+
+    removeFile(index) {
+      this.multiFiles.splice(index, 1);
+      this.renderPreviews();
     },
 
     async save() {
       const id = document.getElementById('galleryId').value;
-      const title = document.getElementById('galleryTitle').value.trim();
-      const category = document.getElementById('galleryCategory').value;
-      let image_url = document.getElementById('galleryImageUrl').value.trim();
 
-      if (!title) { toast('Please enter a title.', 'error'); return; }
-
-      const file = document.getElementById('galleryImageFile').files[0];
-      if (file) {
-        const btn = document.getElementById('gallerySaveBtn');
-        btn.textContent = 'Uploading…'; btn.disabled = true;
-        const url = await DB.gallery.uploadImage(file);
-        btn.textContent = 'Save Image'; btn.disabled = false;
-        if (url) image_url = url;
-      }
-
-      if (!image_url) { toast('Please provide an image URL or upload a file.', 'error'); return; }
-
-      const btn = document.getElementById('gallerySaveBtn');
-      btn.textContent = 'Saving…'; btn.disabled = true;
-
-      let result;
+      // ---- EDIT mode ----
       if (id) {
-        result = await DB.gallery.update(id, { title, category, image_url });
-      } else {
-        result = await DB.gallery.create({ title, category, image_url });
+        const title    = document.getElementById('galleryTitle').value.trim();
+        const category = document.getElementById('galleryCategory').value;
+        let image_url  = document.getElementById('galleryImageUrl').value.trim();
+
+        if (!title) { toast('Please enter a title.', 'error'); return; }
+
+        const file = document.getElementById('galleryImageFile').files[0];
+        if (file) {
+          const btn = document.getElementById('gallerySaveBtn');
+          btn.textContent = 'Uploading…'; btn.disabled = true;
+          const url = await DB.gallery.uploadImage(file);
+          btn.textContent = 'Save Changes'; btn.disabled = false;
+          if (url) image_url = url;
+        }
+        if (!image_url) { toast('Please provide an image or URL.', 'error'); return; }
+
+        const btn = document.getElementById('gallerySaveBtn');
+        btn.textContent = 'Saving…'; btn.disabled = true;
+        const result = await DB.gallery.update(id, { title, category, image_url });
+        btn.textContent = 'Save Changes'; btn.disabled = false;
+
+        if (result) { toast('Image updated!', 'success'); this.closeForm(); this.load(); }
+        else { toast('Failed to save.', 'error'); }
+        return;
       }
 
-      btn.textContent = 'Save Image'; btn.disabled = false;
-
-      if (result) {
-        toast(id ? 'Image updated!' : 'Image added!', 'success');
-        this.closeForm();
-        this.load();
-      } else {
-        toast('Failed to save. Check Supabase config.', 'error');
+      // ---- MULTI UPLOAD mode ----
+      if (this.multiFiles.length === 0) {
+        toast('Please select at least one image.', 'error'); return;
       }
+
+      const category = document.getElementById('multiCategory').value;
+      const btn = document.getElementById('gallerySaveBtn');
+      btn.disabled = true;
+
+      // Show progress bar
+      const progressWrap  = document.getElementById('uploadProgress');
+      const progressFill  = document.getElementById('uploadProgressFill');
+      const progressText  = document.getElementById('uploadProgressText');
+      const progressCount = document.getElementById('uploadProgressCount');
+      progressWrap.style.display = 'block';
+
+      let done = 0;
+      let failed = 0;
+      const total = this.multiFiles.length;
+
+      for (let i = 0; i < total; i++) {
+        const file = this.multiFiles[i];
+        const previewEl = document.getElementById(`preview-${i}`);
+
+        // Show spinner on this preview
+        if (previewEl) {
+          const status = document.createElement('div');
+          status.className = 'preview-status';
+          status.textContent = '⏳';
+          previewEl.appendChild(status);
+        }
+
+        progressText.textContent  = `Uploading ${i + 1} of ${total}…`;
+        progressCount.textContent = `${i + 1} / ${total}`;
+        progressFill.style.width  = `${Math.round(((i) / total) * 100)}%`;
+
+        try {
+          const url = await DB.gallery.uploadImage(file);
+          if (url) {
+            // Use filename without extension as title
+            const title = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+            await DB.gallery.create({ title, category, image_url: url });
+            done++;
+            if (previewEl) {
+              const s = previewEl.querySelector('.preview-status');
+              if (s) s.textContent = '✅';
+            }
+          } else {
+            failed++;
+            if (previewEl) {
+              const s = previewEl.querySelector('.preview-status');
+              if (s) s.textContent = '❌';
+            }
+          }
+        } catch(e) {
+          failed++;
+        }
+      }
+
+      progressFill.style.width  = '100%';
+      progressText.textContent  = `Done! ${done} uploaded${failed ? ', ' + failed + ' failed' : ''}.`;
+      progressCount.textContent = '';
+
+      btn.disabled = false;
+      btn.textContent = 'Upload All';
+
+      toast(`${done} image${done !== 1 ? 's' : ''} uploaded!`, 'success');
+
+      // Close after short delay so user sees the checkmarks
+      setTimeout(() => { this.closeForm(); this.load(); }, 1200);
     },
 
     delete(id, imageUrl) {
@@ -679,15 +790,37 @@ const AdminApp = (() => {
     }
   };
 
-  // Gallery image upload preview
+  // Multi file input change
+  document.getElementById('multiFileInput').addEventListener('change', function() {
+    gallery.addFiles(this.files);
+    this.value = ''; // reset so same files can be re-added if needed
+  });
+
+  // Drag & drop on the multi zone
+  const dropZone = document.getElementById('multiDropZone');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    gallery.addFiles(e.dataTransfer.files);
+  });
+  // Click on empty zone to pick files
+  dropZone.addEventListener('click', e => {
+    if (e.target === dropZone || e.target.id === 'multiPlaceholder' || e.target.closest('#multiPlaceholder')) {
+      document.getElementById('multiFileInput').click();
+    }
+  });
+
+  // Single edit file preview
   document.getElementById('galleryImageFile').addEventListener('change', function() {
     const file = this.files[0];
     if (!file) return;
     const prev = document.getElementById('galleryImagePreview');
     prev.src = URL.createObjectURL(file);
     prev.style.display = 'block';
-    document.querySelector('#galleryModal .upload-placeholder').style.display = 'none';
   });
+
 
   // =============================
   // CONTACTS
